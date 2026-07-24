@@ -1,0 +1,37 @@
+# ============================================
+# .htaccess - Security Configuration
+# ============================================
+
+# Prevent directory listing
+Options -Indexes
+
+# Protect sensitive files
+<FilesMatch "\.(sql|db|config|htaccess|htpasswd)$">
+    Order Allow,Deny
+    Deny from all
+</FilesMatch>
+
+# Prevent access to includes folder
+<IfModule mod_rewrite.c>
+    RewriteRule ^includes/ - [F,L]
+    RewriteRule ^config/ - [F,L]
+    RewriteRule ^database/ - [F,L]
+</IfModule>
+
+# Security Headers
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "DENY"
+    Header set X-XSS-Protection "1; mode=block"
+</IfModule>
+
+# Error pages
+ErrorDocument 404 /FYA_BloodDonar_Team/404.php
+ErrorDocument 403 /FYA_BloodDonar_Team/403.php
+
+# PHP settings
+<IfModule mod_php8.c>
+    php_flag display_errors Off
+    php_flag log_errors On
+    php_value error_log "C:/xampp/htdocs/FYA_BloodDonar_Team/logs/php_errors.log"
+</IfModule>

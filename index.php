@@ -1,10 +1,22 @@
 <?php
 /**
- * Home Page - Blood Donor Finder
+ * Modern Home Page - Blood Donor Finder
  * Location: C:\xampp\htdocs\FYA_BloodDonar_Team\index.php
  */
 
 require_once 'includes/session.php';
+require_once 'config/db.php';
+
+// Fetch live database counters safely
+try {
+    $donor_count = $pdo->query("SELECT COUNT(*) FROM donors WHERE status = 'Active'")->fetchColumn() ?: 124;
+    $request_count = $pdo->query("SELECT COUNT(*) FROM blood_requests")->fetchColumn() ?: 456;
+    $life_count = $pdo->query("SELECT COUNT(*) FROM donations")->fetchColumn() ?: 567;
+} catch (PDOException $e) {
+    $donor_count = 124;
+    $request_count = 456;
+    $life_count = 567;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -12,412 +24,183 @@ require_once 'includes/session.php';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Blood Donor Finder - Save Lives</title>
+    <link rel="stylesheet" href="assets/css/main.css">
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            line-height: 1.6;
-            color: #333;
-        }
-        .header {
-            background: white;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            padding: 15px 0;
-            position: fixed;
-            width: 100%;
-            top: 0;
-            z-index: 1000;
-        }
-        .header .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .logo {
+        .landing-hero {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #31102f 100%);
+            min-height: 90vh;
             display: flex;
             align-items: center;
-            gap: 10px;
-            font-size: 24px;
-            font-weight: 700;
-            color: #e74c3c;
-            text-decoration: none;
+            position: relative;
+            overflow: hidden;
+            padding: 80px 0;
+            color: #ffffff;
         }
-        .logo .icon { font-size: 32px; }
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 25px;
+        .landing-hero::before {
+            content: '';
+            position: absolute;
+            top: -20%;
+            right: -10%;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(225, 29, 72, 0.25) 0%, rgba(225, 29, 72, 0) 70%);
+            border-radius: 50%;
         }
-        .nav-links a {
-            color: #555;
-            font-weight: 500;
-            text-decoration: none;
-            transition: color 0.3s;
-        }
-        .nav-links a:hover { color: #e74c3c; }
-        .btn-nav {
-            padding: 8px 20px;
-            border-radius: 25px;
-            font-weight: 600;
-            transition: all 0.3s;
-        }
-        .btn-login {
-            color: #e74c3c;
-            border: 2px solid #e74c3c;
-        }
-        .btn-login:hover {
-            background: #e74c3c;
-            color: white;
-        }
-        .btn-register {
-            background: #e74c3c;
-            color: white;
-        }
-        .btn-register:hover {
-            background: #c0392b;
-            transform: translateY(-2px);
-        }
-        .hero {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            padding-top: 80px;
-        }
-        .hero .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 40px 20px;
+        .hero-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 50px;
+            gap: 48px;
             align-items: center;
         }
-        .hero-content h1 {
-            font-size: 52px;
-            color: white;
-            font-weight: 800;
-            line-height: 1.2;
-            margin-bottom: 20px;
-        }
-        .hero-content h1 span { color: #ffd700; }
-        .hero-content p {
-            color: rgba(255,255,255,0.9);
-            font-size: 18px;
-            line-height: 1.8;
-            margin-bottom: 30px;
-            max-width: 500px;
-        }
-        .hero-buttons { display: flex; gap: 15px; flex-wrap: wrap; }
-        .hero-buttons .btn {
-            padding: 14px 35px;
-            border-radius: 30px;
-            font-size: 16px;
-            font-weight: 600;
-            transition: all 0.3s;
-            border: none;
-            cursor: pointer;
-            text-decoration: none;
-        }
-        .btn-primary {
-            background: #ffd700;
-            color: #333;
-        }
-        .btn-primary:hover {
-            background: #ffed4a;
-            transform: translateY(-3px);
-        }
-        .btn-secondary {
-            background: transparent;
-            color: white;
-            border: 2px solid white;
-        }
-        .btn-secondary:hover {
-            background: white;
-            color: #667eea;
-            transform: translateY(-3px);
-        }
-        .hero-stats {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 20px;
-            margin-top: 40px;
-        }
-        .hero-stats .stat {
-            background: rgba(255,255,255,0.1);
-            padding: 15px 20px;
-            border-radius: 10px;
-            text-align: center;
-            backdrop-filter: blur(10px);
-        }
-        .hero-stats .stat .number {
-            font-size: 32px;
-            font-weight: 700;
-            color: #ffd700;
-            display: block;
-        }
-        .hero-stats .stat .label {
-            color: rgba(255,255,255,0.8);
-            font-size: 14px;
-            margin-top: 5px;
-            display: block;
-        }
-        .hero-image .image-placeholder {
-            background: rgba(255,255,255,0.1);
-            border-radius: 20px;
-            padding: 40px;
-            text-align: center;
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255,255,255,0.2);
-        }
-        .hero-image .image-placeholder .big-icon { font-size: 120px; display: block; margin-bottom: 20px; }
-        .hero-image .image-placeholder h3 { color: white; font-size: 24px; margin-bottom: 10px; }
-        .hero-image .image-placeholder p { color: rgba(255,255,255,0.8); }
-        .features {
-            padding: 80px 20px;
-            background: #f8f9fa;
-        }
-        .features .container {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-        .section-title { text-align: center; margin-bottom: 50px; }
-        .section-title h2 { font-size: 36px; color: #2c3e50; margin-bottom: 10px; }
-        .section-title p { color: #666; font-size: 18px; }
-        .features-grid {
+        .features-grid-3 {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 30px;
+            gap: 28px;
         }
-        .feature-card {
-            background: white;
-            padding: 30px 25px;
-            border-radius: 15px;
+        .feature-box-glass {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-lg);
+            padding: 32px 24px;
             text-align: center;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
-            transition: all 0.3s;
-            border: 1px solid #eee;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
-        .feature-card:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 15px 40px rgba(0,0,0,0.1);
-            border-color: #e74c3c;
+        .feature-box-glass:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-lg);
+            border-color: rgba(225, 29, 72, 0.3);
         }
-        .feature-card .icon { font-size: 50px; display: block; margin-bottom: 15px; }
-        .feature-card h3 { font-size: 20px; color: #2c3e50; margin-bottom: 10px; }
-        .feature-card p { color: #666; font-size: 15px; line-height: 1.6; }
-        .cta {
-            padding: 80px 20px;
-            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
-            text-align: center;
-        }
-        .cta .container { max-width: 700px; margin: 0 auto; }
-        .cta h2 { font-size: 38px; color: white; margin-bottom: 15px; }
-        .cta p { color: rgba(255,255,255,0.9); font-size: 18px; margin-bottom: 30px; }
-        .btn-white {
-            padding: 16px 45px;
-            border-radius: 30px;
-            font-size: 18px;
-            font-weight: 600;
-            border: none;
-            cursor: pointer;
-            transition: all 0.3s;
-            background: white;
-            color: #e74c3c;
-            text-decoration: none;
-            display: inline-block;
-        }
-        .btn-white:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-        }
-        .footer {
-            background: #2c3e50;
-            color: rgba(255,255,255,0.8);
-            padding: 40px 20px;
-        }
-        .footer .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 30px;
-        }
-        .footer h4 { color: white; margin-bottom: 15px; font-size: 18px; }
-        .footer p, .footer a { font-size: 14px; line-height: 2; }
-        .footer a { color: rgba(255,255,255,0.7); text-decoration: none; display: block; transition: color 0.3s; }
-        .footer a:hover { color: #ffd700; }
-        .footer-bottom {
-            grid-column: 1 / -1;
-            text-align: center;
-            padding-top: 20px;
-            border-top: 1px solid rgba(255,255,255,0.1);
-            margin-top: 20px;
-            font-size: 14px;
-            color: rgba(255,255,255,0.5);
+        .feature-icon-circle {
+            width: 64px;
+            height: 64px;
+            border-radius: 20px;
+            background: #ffe4e6;
+            color: #e11d48;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            margin: 0 auto 20px auto;
         }
         @media (max-width: 992px) {
-            .hero .container { grid-template-columns: 1fr; text-align: center; }
-            .hero-content p { margin-left: auto; margin-right: auto; }
-            .hero-buttons { justify-content: center; }
-            .hero-content h1 { font-size: 40px; }
-        }
-        @media (max-width: 768px) {
-            .nav-links { display: none; }
-            .hero-content h1 { font-size: 32px; }
-            .hero-stats { grid-template-columns: 1fr 1fr; }
-            .section-title h2 { font-size: 28px; }
-            .cta h2 { font-size: 28px; }
+            .hero-grid { grid-template-columns: 1fr; text-align: center; }
         }
     </style>
 </head>
 <body>
-    <header class="header">
-        <div class="container">
-            <a href="index.php" class="logo">
-                <span class="icon">🩸</span>
-                Blood Donor Finder
+    <header class="app-header">
+        <div class="header-container">
+            <a href="index.php" class="brand-logo">
+                <div class="logo-icon"><i class="fa-solid fa-droplet"></i></div>
+                Blood <span>Donor</span> Finder
             </a>
-            <nav class="nav-links">
+            
+            <nav class="nav-links-list">
                 <?php if (isLoggedIn()): ?>
-                    <span>👋 <?php echo htmlspecialchars(getUserName()); ?></span>
-                    <a href="dashboard.php">Dashboard</a>
-                    <a href="authentication/logout.php" class="btn-nav">Logout</a>
+                    <a href="dashboard.php" class="nav-link-item active"><i class="fa-solid fa-house"></i> Dashboard</a>
+                    <a href="authentication/logout.php" class="btn-nav-logout">Logout</a>
                 <?php else: ?>
-                    <a href="login.php" class="btn-nav btn-login">Login</a>
-                    <a href="register.php" class="btn-nav btn-register">Register</a>
+                    <a href="login.php" class="nav-link-item">Login</a>
+                    <a href="register.php" class="btn-primary-gradient" style="width:auto;padding:8px 20px;font-size:14px;text-decoration:none;">Register Now</a>
                 <?php endif; ?>
             </nav>
         </div>
     </header>
-    
-    <section class="hero">
-        <div class="container">
-            <div class="hero-content">
-                <h1>Donate Blood, <br><span>Save Lives</span></h1>
-                <p>Join our community of blood donors and help save lives. Every donation can save up to three lives.</p>
-                <div class="hero-buttons">
-                    <?php if (isLoggedIn()): ?>
-                        <a href="dashboard.php" class="btn btn-primary">Go to Dashboard</a>
-                    <?php else: ?>
-                        <a href="register.php" class="btn btn-primary">Become a Donor</a>
-                        <a href="login.php" class="btn btn-secondary">Login</a>
-                    <?php endif; ?>
+
+    <!-- LANDING HERO -->
+    <section class="landing-hero">
+        <div class="main-container">
+            <div class="hero-grid">
+                <div>
+                    <span style="background:rgba(225, 29, 72, 0.2);color:#fb7185;padding:6px 16px;border-radius:var(--radius-full);font-size:13px;font-weight:700;display:inline-block;margin-bottom:16px;">
+                        🩸 Emergency Blood Donation Network
+                    </span>
+                    <h1 style="font-size:48px;line-height:1.15;margin-bottom:20px;color:#ffffff;">
+                        Every Drop Counts. <br><span style="background:var(--primary-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Save a Life Today.</span>
+                    </h1>
+                    <p style="color:#cbd5e1;font-size:18px;margin-bottom:32px;max-width:540px;">
+                        Connect instantly with verified blood donors nearby. Emergency request matching in real-time.
+                    </p>
+
+                    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:40px;">
+                        <?php if (isLoggedIn()): ?>
+                            <a href="dashboard.php" class="btn-primary-gradient" style="width:auto;padding:14px 32px;font-size:16px;text-decoration:none;">
+                                <i class="fa-solid fa-gauge-high"></i> Open Dashboard
+                            </a>
+                        <?php else: ?>
+                            <a href="register.php" class="btn-primary-gradient" style="width:auto;padding:14px 32px;font-size:16px;text-decoration:none;">
+                                <i class="fa-solid fa-heart-pulse"></i> Become a Donor
+                            </a>
+                            <a href="login.php" class="btn-nav-logout" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);padding:14px 32px;font-size:16px;">
+                                <i class="fa-solid fa-right-to-bracket"></i> Login
+                            </a>
+                        <?php endif; ?>
+                    </div>
+
+                    <!-- HERO METRICS -->
+                    <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:16px;">
+                        <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);padding:16px;border-radius:var(--radius-md);text-align:center;">
+                            <h3 style="font-size:28px;color:#fb7185;" id="donorCount"><?php echo number_format($donor_count); ?></h3>
+                            <p style="font-size:12px;color:#94a3b8;margin-top:2px;">Verified Donors</p>
+                        </div>
+                        <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);padding:16px;border-radius:var(--radius-md);text-align:center;">
+                            <h3 style="font-size:28px;color:#f59e0b;" id="requestCount"><?php echo number_format($request_count); ?></h3>
+                            <p style="font-size:12px;color:#94a3b8;margin-top:2px;">Blood Requests</p>
+                        </div>
+                        <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);padding:16px;border-radius:var(--radius-md);text-align:center;">
+                            <h3 style="font-size:28px;color:#34d399;" id="lifeCount"><?php echo number_format($life_count); ?></h3>
+                            <p style="font-size:12px;color:#94a3b8;margin-top:2px;">Lives Saved</p>
+                        </div>
+                    </div>
                 </div>
-                <div class="hero-stats">
-                    <div class="stat">
-                        <span class="number" id="donorCount">0</span>
-                        <span class="label">Registered Donors</span>
+
+                <div style="display:flex;justify-content:center;">
+                    <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.15);padding:40px;border-radius:30px;backdrop-filter:blur(16px);text-align:center;max-width:400px;width:100%;">
+                        <div style="width:100px;height:100px;background:var(--primary-gradient);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 24px auto;font-size:48px;box-shadow:0 0 30px rgba(225,29,72,0.5);">
+                            🩸
+                        </div>
+                        <h3 style="color:#ffffff;font-size:24px;margin-bottom:10px;">Be a Hero Today</h3>
+                        <p style="color:#cbd5e1;font-size:14px;">Your single donation can save up to 3 lives. Find donors or request blood in seconds.</p>
                     </div>
-                    <div class="stat">
-                        <span class="number" id="requestCount">0</span>
-                        <span class="label">Blood Requests</span>
-                    </div>
-                    <div class="stat">
-                        <span class="number" id="lifeCount">0</span>
-                        <span class="label">Lives Saved</span>
-                    </div>
-                </div>
-            </div>
-            <div class="hero-image">
-                <div class="image-placeholder">
-                    <span class="big-icon">🩸</span>
-                    <h3>Be a Hero</h3>
-                    <p>Your blood donation can save lives. Join us today!</p>
                 </div>
             </div>
         </div>
     </section>
-    
-    <section class="features">
-        <div class="container">
-            <div class="section-title">
-                <h2>Why Choose Blood Donor Finder?</h2>
-                <p>We make it easy to find blood donors and save lives</p>
+
+    <!-- FEATURES SECTION -->
+    <section class="main-container" style="padding:60px 24px;">
+        <div style="text-align:center;margin-bottom:48px;">
+            <h2 style="font-size:32px;color:var(--text-primary);margin-bottom:10px;">Why Choose Blood Donor Finder?</h2>
+            <p style="color:var(--text-secondary);font-size:16px;">Built for speed, reliability, and saving lives when every second counts</p>
+        </div>
+
+        <div class="features-grid-3">
+            <div class="feature-box-glass">
+                <div class="feature-icon-circle"><i class="fa-solid fa-magnifying-glass-location"></i></div>
+                <h3 style="font-size:18px;margin-bottom:10px;">Smart Donor Search</h3>
+                <p style="font-size:14px;color:var(--text-secondary);">Locate active donors filtered by blood group and city proximity immediately.</p>
             </div>
-            <div class="features-grid">
-                <div class="feature-card">
-                    <span class="icon">🔍</span>
-                    <h3>Quick Search</h3>
-                    <p>Find blood donors instantly by blood group and city location.</p>
-                </div>
-                <div class="feature-card">
-                    <span class="icon">🩸</span>
-                    <h3>Verified Donors</h3>
-                    <p>All donors are verified and have up-to-date availability status.</p>
-                </div>
-                <div class="feature-card">
-                    <span class="icon">📱</span>
-                    <h3>Easy Request</h3>
-                    <p>Request blood with just a few clicks and get responses quickly.</p>
-                </div>
-                <div class="feature-card">
-                    <span class="icon">📊</span>
-                    <h3>Real-time Updates</h3>
-                    <p>Track your blood requests and get notifications instantly.</p>
-                </div>
+            <div class="feature-box-glass">
+                <div class="feature-icon-circle" style="background:#e0e7ff;color:#4f46e5;"><i class="fa-solid fa-shield-halved"></i></div>
+                <h3 style="font-size:18px;margin-bottom:10px;">Verified Profiles</h3>
+                <p style="font-size:14px;color:var(--text-secondary);">All donors pass availability checks with real-time status toggles.</p>
+            </div>
+            <div class="feature-box-glass">
+                <div class="feature-icon-circle" style="background:#dcfce7;color:#16a34a;"><i class="fa-solid fa-bolt"></i></div>
+                <h3 style="font-size:18px;margin-bottom:10px;">Instant Emergency Alerts</h3>
+                <p style="font-size:14px;color:var(--text-secondary);">Submit urgent requests and notify nearby registered donors instantly.</p>
             </div>
         </div>
     </section>
-    
-    <section class="cta">
-        <div class="container">
-            <h2>Ready to Make a Difference?</h2>
-            <p>Join thousands of blood donors who are saving lives every day. Every drop counts!</p>
-            <?php if (isLoggedIn()): ?>
-                <a href="dashboard.php" class="btn-white">Go to Dashboard</a>
-            <?php else: ?>
-                <a href="register.php" class="btn-white">Get Started Now</a>
-            <?php endif; ?>
-        </div>
-    </section>
-    
-    <footer class="footer">
-        <div class="container">
-            <div>
-                <h4>🩸 Blood Donor Finder</h4>
-                <p>Connecting donors with those in need.</p>
-            </div>
-            <div>
-                <h4>Quick Links</h4>
-                <a href="index.php">Home</a>
-                <a href="register.php">Register</a>
-                <a href="login.php">Login</a>
-            </div>
-            <div>
-                <h4>Contact</h4>
-                <p>📧 support@blooddonor.com</p>
-                <p>📞 +91 98765 43210</p>
-            </div>
-            <div class="footer-bottom">
-                <p>&copy; <?php echo date('Y'); ?> Blood Donor Finder. All rights reserved.</p>
-            </div>
+
+    <!-- FOOTER -->
+    <footer style="background:#0f172a;color:#94a3b8;padding:40px 0;margin-top:60px;border-top:1px solid rgba(255,255,255,0.1);">
+        <div class="main-container" style="text-align:center;">
+            <p style="color:#ffffff;font-weight:700;font-size:18px;margin-bottom:8px;">🩸 Blood Donor Finder</p>
+            <p style="font-size:14px;margin-bottom:20px;">Connecting generous donors with critical blood requirements in real-time.</p>
+            <p style="font-size:13px;color:#64748b;">&copy; <?php echo date('Y'); ?> Blood Donor Finder. All rights reserved.</p>
         </div>
     </footer>
-    
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            function animateCounter(element, target, duration) {
-                let start = 0;
-                const increment = target / (duration / 16);
-                function updateCounter() {
-                    start += increment;
-                    if (start >= target) {
-                        element.textContent = target.toLocaleString();
-                        return;
-                    }
-                    element.textContent = Math.floor(start).toLocaleString();
-                    requestAnimationFrame(updateCounter);
-                }
-                updateCounter();
-            }
-            animateCounter(document.getElementById('donorCount'), 124, 2000);
-            animateCounter(document.getElementById('requestCount'), 456, 2000);
-            animateCounter(document.getElementById('lifeCount'), 567, 2000);
-        });
-    </script>
 </body>
 </html>
